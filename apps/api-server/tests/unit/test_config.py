@@ -22,3 +22,15 @@ def test_password_is_hidden_in_repr():
 def test_invalid_port_is_rejected():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, postgres_port=70000)
+
+
+@pytest.mark.parametrize("secret", ["", "too-short"])
+def test_production_needs_a_strong_auth_secret(secret):
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, app_env="production", auth_secret_key=secret)
+
+
+def test_development_gets_a_random_auth_secret():
+    first, second = [Settings(_env_file=None, auth_secret_key="") for _ in range(2)]
+    assert len(first.auth_secret_key.get_secret_value()) >= 32
+    assert first.auth_secret_key != second.auth_secret_key

@@ -12,8 +12,8 @@ def restore_logging():
     structlog.reset_defaults()
 
 
-def test_production_logs_are_json_and_respect_level(capsys):
-    configure_logging(Settings(_env_file=None, app_env="production", log_level="INFO"))
+def test_logs_outside_development_are_json_and_respect_level(capsys):
+    configure_logging(Settings(_env_file=None, app_env="test", log_level="INFO"))
     logger = structlog.get_logger()
     logger.debug("hidden")
     logger.info("incident_created", service="payment-api")
