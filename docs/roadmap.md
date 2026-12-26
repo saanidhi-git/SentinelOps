@@ -2,7 +2,7 @@
 
 Each milestone is finished only when its tests pass.
 
-- [ ] 1. Foundation: config, errors, logging, database, incident API, CI
+- [x] 1. Foundation: config, errors, logging, database, incident API, CI
 - [ ] 2. Security: JWT auth, roles, rate limits, audit log
 - [ ] 3. Telemetry tools: Prometheus, Loki, GitHub, Slack clients and registry
 - [ ] 4. LLM layer: provider chain, circuit breaker, cache, offline fallback

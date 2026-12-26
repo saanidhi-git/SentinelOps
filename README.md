@@ -11,6 +11,7 @@ risk of a fix, and asks a human before acting.
 ```bash
 uv venv --python 3.11 .venv
 uv pip install -e ".[dev]"
+cp .env.example .env
 pytest
 uvicorn main:app --reload --app-dir apps/api-server/src
 ```
