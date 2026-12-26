@@ -1,13 +1,13 @@
 """The incident table and the statuses an incident moves through."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Enum, String, Text
+from sqlalchemy import String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from db.models.base import Base, UTCDateTime
+from db.models.base import Base, UTCDateTime, text_enum, utc_now
 
 
 class Severity(StrEnum):
@@ -38,17 +38,6 @@ ALLOWED_TRANSITIONS: dict[IncidentStatus, frozenset[IncidentStatus]] = {
 }
 
 
-def _enum(kind: type[StrEnum]) -> Enum:
-    # Store the lowercase values as text, so adding a status needs no database type change.
-    return Enum(
-        kind, native_enum=False, length=32, values_callable=lambda e: [m.value for m in e]
-    )
-
-
-def _now() -> datetime:
-    return datetime.now(UTC)
-
-
 class Incident(Base):
     __tablename__ = "incidents"
 
@@ -57,13 +46,13 @@ class Incident(Base):
     summary: Mapped[str] = mapped_column(Text, default="")
     source: Mapped[str] = mapped_column(String(100))
     service: Mapped[str] = mapped_column(String(200), index=True)
-    severity: Mapped[Severity] = mapped_column(_enum(Severity))
+    severity: Mapped[Severity] = mapped_column(text_enum(Severity))
     status: Mapped[IncidentStatus] = mapped_column(
-        _enum(IncidentStatus), default=IncidentStatus.OPEN, index=True
+        text_enum(IncidentStatus), default=IncidentStatus.OPEN, index=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        UTCDateTime, default=_now, index=True
+        UTCDateTime, default=utc_now, index=True
     )
     updated_at: Mapped[datetime] = mapped_column(
-        UTCDateTime, default=_now, onupdate=_now
+        UTCDateTime, default=utc_now, onupdate=utc_now
     )

@@ -14,6 +14,8 @@ dependencies = [
   "greenlet==3.1.1",
   "psycopg[binary]==3.2.3",
   "structlog==24.4.0",
+  "PyJWT==2.10.1",
+  "cryptography>=44,<47",
 ]
 
 [project.optional-dependencies]

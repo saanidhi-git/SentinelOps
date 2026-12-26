@@ -3,13 +3,15 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from api.dependencies import limit_requests
 from api.middleware.error_handler import register_error_handlers
-from api.routes import health, incidents
+from api.routes import audit, auth, health, incidents
 from core.config import Settings, get_settings
 from core.logging import configure_logging
+from core.rate_limit import RateLimiter
 from db.models import Base
 from db.session import create_engine, create_session_factory
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -30,9 +32,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await engine.dispose()
 
     app = FastAPI(title=settings.project_name, version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.api_limiter = RateLimiter(settings.api_rate_limit)
+    app.state.login_limiter = RateLimiter(settings.login_rate_limit)
     register_error_handlers(app)
     app.include_router(health.router)
-    app.include_router(incidents.router)
+    # Health checks stay unlimited so monitoring never gets blocked.
+    for router in (auth.router, incidents.router, audit.router):
+        app.include_router(router, dependencies=[Depends(limit_requests)])
     return app
 
 

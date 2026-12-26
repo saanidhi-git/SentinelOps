@@ -1,9 +1,10 @@
 """Application settings, read from environment variables or a local .env file."""
 
+import secrets
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field, SecretStr, computed_field
+from pydantic import Field, SecretStr, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -22,6 +23,23 @@ class Settings(BaseSettings):
     postgres_db: str = "sentinelops"
     postgres_user: str = "sentinelops"
     postgres_password: SecretStr = SecretStr("")
+
+    # Signs login tokens. Left empty outside production, a random key is made at each start.
+    auth_secret_key: SecretStr = SecretStr("")
+    auth_token_minutes: int = Field(default=60, ge=1, le=24 * 60)
+
+    # Requests allowed per client address each minute.
+    api_rate_limit: int = Field(default=120, ge=1)
+    login_rate_limit: int = Field(default=10, ge=1)
+
+    @model_validator(mode="after")
+    def check_auth_secret(self) -> Self:
+        length = len(self.auth_secret_key.get_secret_value())
+        if length == 0 and self.app_env != "production":
+            self.auth_secret_key = SecretStr(secrets.token_urlsafe(48))
+        elif length < 32:
+            raise ValueError("AUTH_SECRET_KEY must be at least 32 characters")
+        return self
 
     @computed_field(repr=False)
     @property

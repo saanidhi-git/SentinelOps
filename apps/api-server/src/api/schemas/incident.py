@@ -20,6 +20,10 @@ class IncidentCreate(BaseModel):
     summary: Annotated[str, StringConstraints(max_length=10_000)] = ""
 
 
+class StatusChange(BaseModel):
+    status: IncidentStatus
+
+
 class IncidentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
