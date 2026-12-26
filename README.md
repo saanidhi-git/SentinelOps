@@ -13,8 +13,12 @@ uv venv --python 3.11 .venv
 uv pip install -e ".[dev]"
 cp .env.example .env
 pytest
+python scripts/create_admin.py admin
 uvicorn main:app --reload --app-dir apps/api-server/src
 ```
+
+Then sign in at `POST /auth/login`. Interactive API docs are at `http://localhost:8000/docs`.
+Roles and permissions are described in [docs/security.md](docs/security.md).
 
 ## License
 
