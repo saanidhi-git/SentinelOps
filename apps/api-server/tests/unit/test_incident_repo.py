@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from core.exceptions import InvalidTransitionError, NotFoundError
@@ -35,6 +36,9 @@ async def test_missing_incident_raises(repo):
 
 async def test_list_filters_and_returns_newest_first(repo):
     first, second, third = [await add(repo, title) for title in ("one", "two", "three")]
+    # Set by hand, because a fast computer can create all three in the same clock tick.
+    for minute, incident in enumerate((first, second, third)):
+        incident.created_at = datetime(2026, 1, 1, 12, minute, tzinfo=UTC)
     await repo.change_status(second.id, IncidentStatus.INVESTIGATING)
 
     assert [i.id for i in await repo.list(status=IncidentStatus.OPEN)] == [third.id, first.id]
