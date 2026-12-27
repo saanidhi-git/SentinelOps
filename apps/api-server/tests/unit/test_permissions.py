@@ -17,3 +17,11 @@ def test_alert_sender_cannot_read_incidents():
 def test_only_admin_manages_users_and_reads_audit():
     for permission in (Permission.USER_MANAGE, Permission.AUDIT_READ):
         assert [role for role in Role if has_permission(role, permission)] == [Role.ADMIN]
+
+
+def test_who_may_approve_actions():
+    def allowed(permission):
+        return {role for role in Role if has_permission(role, permission)}
+
+    assert allowed(Permission.ACTION_APPROVE) == {Role.OPERATOR, Role.ADMIN}
+    assert allowed(Permission.ACTION_APPROVE_HIGH_RISK) == {Role.ADMIN}
