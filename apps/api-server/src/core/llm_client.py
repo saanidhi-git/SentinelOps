@@ -1,7 +1,7 @@
 """Ask one OpenAI-compatible provider for an answer that fits a Pydantic model."""
 
 import json
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -22,28 +22,41 @@ class LLMClient:
         self._http = http
         self.name = name
         self.model = model
+        self._supports_schema = True
 
     async def generate(self, system: str, user: str, answer_type: type[Answer]) -> Answer:
-        schema = json.dumps(answer_type.model_json_schema())
+        schema = answer_type.model_json_schema()
         payload = {
             "model": self.model,
             "temperature": 0,
-            "response_format": {"type": "json_object"},
             "messages": [
                 {
                     "role": "system",
-                    "content": f"{system}\n\nReply only with JSON matching this schema:\n{schema}",
+                    "content": f"{system}\n\nReply only with JSON matching this schema:\n"
+                    + json.dumps(schema),
                 },
                 {"role": "user", "content": user},
             ],
         }
-        try:
-            response = await self._http.post("chat/completions", json=payload)
-        except httpx.HTTPError as exc:
-            raise LLMUnavailableError(f"could not be reached ({type(exc).__name__})") from exc
+        response = None
+        if self._supports_schema:
+            # Small models often break the format unless the provider enforces it.
+            enforced = {"name": answer_type.__name__, "schema": schema}
+            response = await self._post(payload, {"type": "json_schema", "json_schema": enforced})
+        if response is None or response.status_code in (400, 422):
+            response = await self._post(payload, {"type": "json_object"})
+            if response.is_success:
+                self._supports_schema = False
         if not response.is_success:
             raise LLMUnavailableError(f"answered with status {response.status_code}")
         return self._parse(response, answer_type)
+
+    async def _post(self, payload: dict[str, Any], response_format: dict) -> httpx.Response:
+        body = payload | {"response_format": response_format}
+        try:
+            return await self._http.post("chat/completions", json=body)
+        except httpx.HTTPError as exc:
+            raise LLMUnavailableError(f"could not be reached ({type(exc).__name__})") from exc
 
     @staticmethod
     def _parse(response: httpx.Response, answer_type: type[Answer]) -> Answer:
