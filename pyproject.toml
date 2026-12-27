@@ -21,6 +21,7 @@ dependencies = [
   "celery==5.4.0",
   # Brings the redis version it works with. A separate redis pin broke sending tasks.
   "kombu[redis]==5.7.0",
+  "PyYAML==6.0.2",
 ]
 
 [project.optional-dependencies]
