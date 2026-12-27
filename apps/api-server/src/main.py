@@ -5,12 +5,13 @@ from contextlib import asynccontextmanager
 
 from api.dependencies import limit_requests
 from api.middleware.error_handler import register_error_handlers
-from api.routes import audit, auth, health, incidents, investigations
+from api.routes import approvals, audit, auth, health, incidents, investigations
 from core.config import Settings, get_settings
 from core.logging import configure_logging
 from core.rate_limit import RateLimiter
 from db.models import Base
 from db.session import create_engine, create_session_factory
+from execution.webhook import open_executor
 from fastapi import Depends, FastAPI
 from orchestration.dispatch import open_dispatcher
 
@@ -28,8 +29,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if settings.app_env != "production":
                 async with engine.begin() as connection:
                     await connection.run_sync(Base.metadata.create_all)
-            async with open_dispatcher(settings, app.state.session_factory) as dispatcher:
+            async with (
+                open_dispatcher(settings, app.state.session_factory) as dispatcher,
+                open_executor(settings) as executor,
+            ):
                 app.state.dispatcher = dispatcher
+                app.state.executor = executor
                 yield
         finally:
             await engine.dispose()
@@ -41,8 +46,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)
     # Health checks stay unlimited so monitoring never gets blocked.
-    for router in (auth.router, incidents.router, investigations.router, audit.router):
-        app.include_router(router, dependencies=[Depends(limit_requests)])
+    for module in (auth, incidents, investigations, approvals, audit):
+        app.include_router(module.router, dependencies=[Depends(limit_requests)])
     return app
 
 
