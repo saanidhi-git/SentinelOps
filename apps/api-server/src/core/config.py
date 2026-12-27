@@ -32,6 +32,16 @@ class Settings(BaseSettings):
     api_rate_limit: int = Field(default=120, ge=1)
     login_rate_limit: int = Field(default=10, ge=1)
 
+    # Where investigations look for evidence. GitHub tools stay off until an owner is set,
+    # and Slack stays off until a webhook is set.
+    prometheus_url: str = "http://localhost:9090"
+    loki_url: str = "http://localhost:3100"
+    github_api_url: str = "https://api.github.com"
+    github_owner: str = ""
+    github_token: SecretStr = SecretStr("")
+    slack_webhook_url: SecretStr = SecretStr("")
+    tool_timeout_seconds: float = Field(default=15, gt=0, le=120)
+
     @model_validator(mode="after")
     def check_auth_secret(self) -> Self:
         length = len(self.auth_secret_key.get_secret_value())
