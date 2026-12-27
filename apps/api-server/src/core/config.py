@@ -16,6 +16,18 @@ class Settings(BaseSettings):
     app_env: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
+    # LLM providers are tried in this order. Each needs a URL and a model to be used,
+    # and any service with an OpenAI-compatible API works.
+    llm_base_url: str = ""
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = ""
+    llm_secondary_base_url: str = ""
+    llm_secondary_api_key: SecretStr = SecretStr("")
+    llm_secondary_model: str = ""
+    llm_local_base_url: str = ""
+    llm_local_model: str = ""
+    llm_timeout_seconds: float = Field(default=30, gt=0, le=300)
+
     # Set DATABASE_URL to override the POSTGRES_* values, for example with SQLite.
     database_url: str | None = None
     postgres_server: str = "localhost"
