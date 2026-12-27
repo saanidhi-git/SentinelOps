@@ -47,7 +47,14 @@ async def test_finished_investigation_is_stored(sessions, queued):
     assert (saved.status, saved.error) == (InvestigationStatus.COMPLETED, None)
     assert saved.finished_at is not None
     assert incident_status is IncidentStatus.INVESTIGATING
-    assert set(steps) == {"router", "metrics", "logs", "deployment", "synthesis"}
+    assert set(steps) == {
+        "router",
+        "metrics",
+        "logs",
+        "deployment",
+        "synthesis",
+        "root_cause",
+    }
 
 
 async def test_second_delivery_does_nothing(sessions, queued):
