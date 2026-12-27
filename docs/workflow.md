@@ -2,6 +2,8 @@
 
 ```
 router -> metrics, logs, deployment (side by side) -> synthesis -> root cause -> suggested fixes
+                                                                                |
+                                                               approval by a person -> action
 ```
 
 1. `POST /incidents/{id}/investigations` queues an investigation and answers at once.
@@ -29,5 +31,5 @@ Add `--pool=solo` on Windows. Run it with the same settings as the API.
 
 ## Not there yet
 
-Investigations are started by a person, not automatically by an alert. Suggested
-fixes are only shown; nothing carries them out yet.
+Investigations are started by a person, not automatically by an alert. Nobody
+is notified when an approval is waiting; look at `GET /approvals`.
