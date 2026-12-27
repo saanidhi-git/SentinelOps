@@ -14,7 +14,7 @@ uv pip install -e ".[dev]"
 cp .env.example .env
 pytest
 python scripts/create_admin.py admin
-uvicorn main:app --reload --app-dir apps/api-server/src
+python scripts/run_api.py
 ```
 
 Then sign in at `POST /auth/login`. Interactive API docs are at `http://localhost:8000/docs`.

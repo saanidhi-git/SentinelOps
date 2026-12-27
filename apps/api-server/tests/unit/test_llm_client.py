@@ -2,7 +2,7 @@ import json
 
 import httpx
 import pytest
-from core.llm_client import LLMError, LLMUnavailableError
+from core.llm_client import LLMClient, LLMError, LLMUnavailableError
 from llm_helpers import GOOD, FakeProvider, Reply, completion
 
 
@@ -52,3 +52,25 @@ async def test_unusable_answer_does_not_mean_provider_is_down(answer):
     with pytest.raises(LLMError) as error:
         await ask(answer)
     assert not isinstance(error.value, LLMUnavailableError)
+
+
+async def test_provider_is_asked_to_enforce_the_schema():
+    provider, _ = await ask(completion(GOOD))
+    response_format = json.loads(provider.requests[0].content)["response_format"]
+    assert response_format["type"] == "json_schema"
+    assert response_format["json_schema"]["schema"] == Reply.model_json_schema()
+
+
+async def test_provider_without_schema_support_still_works():
+    formats = []
+
+    def handler(request):
+        formats.append(json.loads(request.content)["response_format"]["type"])
+        return httpx.Response(400) if formats[-1] == "json_schema" else completion(GOOD)
+
+    http = httpx.AsyncClient(base_url="http://llm.test/v1", transport=httpx.MockTransport(handler))
+    client = LLMClient(http, name="old", model="m")
+    for _ in range(2):
+        assert (await client.generate("Be brief", "Hi", Reply)).text == "hello"
+    # The second call already knows not to try.
+    assert formats == ["json_schema", "json_object", "json_object"]
