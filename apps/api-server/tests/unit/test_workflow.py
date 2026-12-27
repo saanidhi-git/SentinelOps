@@ -19,18 +19,19 @@ async def run(workflow, finished=None):
 async def test_all_steps_run_once_in_order():
     agents = fake_agents()
     outputs, saved = await run(workflow_of(agents))
-    assert saved[0] == "router" and saved[-2:] == ["synthesis", "root_cause"]
-    assert set(saved[1:-2]) == {"metrics", "logs", "deployment"}
+    assert saved[0] == "router" and saved[-3:] == ["synthesis", "root_cause", "remediation"]
+    assert set(saved[1:-3]) == {"metrics", "logs", "deployment"}
     assert [agent.runs for agent in agents] == [1, 1, 1]
     assert len(outputs["synthesis"]["evidence"]) == 3
     assert outputs["root_cause"]["title"] == "A recent deployment"
+    assert outputs["remediation"]["options"][0]["action"]["kind"] == "rollback_deployment"
 
 
 async def test_specialists_the_router_skips_do_not_run():
     body = json.dumps({"category": "network", "confidence": 0.9, "reason": "DNS"})
     router = RouterAgent(llm_with(FakeProvider("a", completion(body))))
     outputs, _ = await run(workflow_of(fake_agents(), router))
-    assert set(outputs) == {"router", "metrics", "logs", "synthesis", "root_cause"}
+    assert set(outputs) == {"router", "metrics", "logs", "synthesis", "root_cause", "remediation"}
 
 
 async def test_one_crashing_agent_does_not_stop_the_others():
@@ -46,5 +47,5 @@ async def test_finished_steps_are_not_repeated():
     agents = fake_agents()
     outputs, saved = await run(workflow_of(agents), finished)
     assert [agent.runs for agent in agents] == [0, 1, 1]
-    assert set(saved) == {"logs", "deployment", "synthesis", "root_cause"}
+    assert set(saved) == {"logs", "deployment", "synthesis", "root_cause", "remediation"}
     assert outputs == first
