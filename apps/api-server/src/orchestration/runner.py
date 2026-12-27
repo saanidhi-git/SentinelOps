@@ -12,6 +12,7 @@ from agents._base.summarizer import Summarizer
 from agents.deployment_agent.agent import DeploymentAgent
 from agents.logs_agent.agent import LogsAgent
 from agents.metrics_agent.agent import MetricsAgent
+from agents.rootcause_agent.agent import RootCauseAgent
 from agents.router_agent.agent import RouterAgent
 from agents.synthesis_agent import SynthesisAgent
 from core.config import Settings
@@ -101,5 +102,6 @@ async def open_runner(
             RouterAgent(llm),
             [agent(tools, summarizer) for agent in (MetricsAgent, LogsAgent, DeploymentAgent)],
             SynthesisAgent(summarizer),
+            RootCauseAgent(llm),
         )
         yield InvestigationRunner(sessions, workflow, settings.investigation_timeout_seconds)

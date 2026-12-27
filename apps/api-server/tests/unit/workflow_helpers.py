@@ -1,11 +1,19 @@
 """A real workflow with fake specialists."""
 
 from agent_helpers import NO_LLM
-from agents._base.report import AgentReport, Evidence, Quality
+from agents._base.report import AgentReport, Quality
 from agents._base.summarizer import Summarizer
+from agents.rootcause_agent.agent import RootCauseAgent
 from agents.router_agent.agent import RouterAgent
 from agents.synthesis_agent import SynthesisAgent
 from orchestration.workflow import InvestigationWorkflow
+from signal_helpers import deployment, log, metric
+
+FOUND = {
+    "metrics": metric("error_rate"),
+    "logs": log(1, "NullPointerException", before=10),
+    "deployment": deployment(before=12),
+}
 
 
 class FakeAgent:
@@ -18,9 +26,8 @@ class FakeAgent:
         self.runs += 1
         if self.error:
             raise self.error
-        evidence = Evidence(id=f"{self.name}:1", summary=f"{self.name} found it.", strength=0.5)
         return AgentReport(
-            agent=self.name, quality=Quality.GOOD, summary="", evidence=[evidence]
+            agent=self.name, quality=Quality.GOOD, summary="", evidence=[FOUND[self.name]]
         )
 
 
@@ -30,4 +37,6 @@ def fake_agents(**errors) -> list[FakeAgent]:
 
 def workflow_of(agents, router=None) -> InvestigationWorkflow:
     synthesis = SynthesisAgent(Summarizer(NO_LLM))
-    return InvestigationWorkflow(router or RouterAgent(NO_LLM), agents, synthesis)
+    return InvestigationWorkflow(
+        router or RouterAgent(NO_LLM), agents, synthesis, RootCauseAgent(NO_LLM)
+    )

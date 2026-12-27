@@ -1,4 +1,7 @@
-"""The investigation workflow: router, then specialists side by side, then synthesis."""
+"""The investigation workflow.
+
+Router, then specialists side by side, then synthesis, then root cause.
+"""
 
 import operator
 from collections.abc import Awaitable, Callable, Sequence
@@ -6,8 +9,9 @@ from typing import Annotated, Any, TypedDict
 
 import structlog
 from agents._base.report import Agent, AgentReport, IncidentContext, Quality
+from agents.rootcause_agent.agent import RootCauseAgent
 from agents.router_agent.agent import InvestigationPlan, RouterAgent
-from agents.synthesis_agent import SynthesisAgent
+from agents.synthesis_agent import Synthesis, SynthesisAgent
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
@@ -25,11 +29,16 @@ class WorkflowState(TypedDict):
 
 class InvestigationWorkflow:
     def __init__(
-        self, router: RouterAgent, specialists: Sequence[Agent], synthesis: SynthesisAgent
+        self,
+        router: RouterAgent,
+        specialists: Sequence[Agent],
+        synthesis: SynthesisAgent,
+        root_cause: RootCauseAgent,
     ) -> None:
         self._router = router
         self._specialists = {agent.name: agent for agent in specialists}
         self._synthesis = synthesis
+        self._root_cause = root_cause
 
     async def run(
         self, incident: IncidentContext, finished: Outputs, save_step: SaveStep
@@ -53,10 +62,12 @@ class InvestigationWorkflow:
             add_step(name, self._specialist_work(agent))
             graph.add_edge(name, "synthesis")
         add_step("synthesis", self._combine)
+        add_step("root_cause", self._analyze)
 
         graph.add_edge(START, "router")
         graph.add_conditional_edges("router", self._chosen, list(self._specialists))
-        graph.add_edge("synthesis", END)
+        graph.add_edge("synthesis", "root_cause")
+        graph.add_edge("root_cause", END)
         state = await graph.compile().ainvoke({"incident": incident, "outputs": finished})
         return state["outputs"]
 
@@ -88,3 +99,7 @@ class InvestigationWorkflow:
         plan = InvestigationPlan.model_validate(outputs["router"])
         reports = [AgentReport.model_validate(outputs[name]) for name in plan.specialists]
         return await self._synthesis.combine(state["incident"], plan, reports)
+
+    async def _analyze(self, state: WorkflowState) -> BaseModel:
+        synthesis = Synthesis.model_validate(state["outputs"]["synthesis"])
+        return await self._root_cause.analyze(state["incident"], synthesis)

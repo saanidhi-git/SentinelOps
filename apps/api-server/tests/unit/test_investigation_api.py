@@ -49,6 +49,7 @@ def test_investigation_runs_in_the_background(client):
     assert body["steps"]["router"]["category"] == "resource"
     # Nothing could be reached, and the result says so instead of looking healthy.
     assert body["steps"]["synthesis"]["quality"] == "missing"
+    assert body["steps"]["root_cause"]["verdict"] == "unknown"
 
     assert client.post(path).status_code == 202
     assert len(client.get(path).json()) == 2
