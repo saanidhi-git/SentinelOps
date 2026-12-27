@@ -34,3 +34,12 @@ def test_development_gets_a_random_auth_secret():
     first, second = [Settings(_env_file=None, auth_secret_key="") for _ in range(2)]
     assert len(first.auth_secret_key.get_secret_value()) >= 32
     assert first.auth_secret_key != second.auth_secret_key
+
+
+def test_action_webhook_needs_a_web_address_and_a_strong_secret():
+    url = "https://ops.test/actions"
+    for wrong in ({"action_webhook_secret": "short"}, {"action_webhook_url": "ops.test"}):
+        values = {"action_webhook_url": url, "action_webhook_secret": "x" * 32} | wrong
+        with pytest.raises(ValidationError):
+            Settings(_env_file=None, **values)
+    assert Settings(_env_file=None, action_webhook_url=url, action_webhook_secret="x" * 32)
