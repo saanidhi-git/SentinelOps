@@ -5,8 +5,8 @@ Each milestone is finished only when its tests pass.
 - [x] 1. Foundation: config, errors, logging, database, incident API, CI
 - [x] 2. Security: JWT auth, roles, rate limits, audit log
 - [x] 3. Telemetry tools: Prometheus, Loki, GitHub, Slack clients and registry
-- [ ] 4. LLM layer: provider chain, circuit breaker, cache, offline fallback
-- [ ] 5. Agents: router, metrics, logs, deployment
+- [x] 4. LLM layer: provider chain, circuit breaker, cache, offline fallback
+- [x] 5. Agents: router, metrics, logs, deployment
 - [ ] 6. Orchestration: LangGraph workflow, checkpoints, Celery workers
 - [ ] 7. Reasoning: evidence graph, root cause, causality, counterfactuals
 - [ ] 8. Risk, remediation, human approval, guarded execution
