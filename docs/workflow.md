@@ -1,7 +1,7 @@
 # Investigation workflow
 
 ```
-router -> metrics, logs, deployment (side by side) -> synthesis -> root cause
+router -> metrics, logs, deployment (side by side) -> synthesis -> root cause -> suggested fixes
 ```
 
 1. `POST /incidents/{id}/investigations` queues an investigation and answers at once.
@@ -29,5 +29,5 @@ Add `--pool=solo` on Windows. Run it with the same settings as the API.
 
 ## Not there yet
 
-Investigations are started by a person, not automatically by an alert. The result names a
-likely cause but does not suggest a fix yet.
+Investigations are started by a person, not automatically by an alert. Suggested
+fixes are only shown; nothing carries them out yet.
