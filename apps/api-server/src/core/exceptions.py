@@ -26,6 +26,11 @@ class InvalidTransitionError(SentinelOpsError):
     code = "invalid_transition"
 
 
+class ServiceUnavailableError(SentinelOpsError):
+    status_code = 503
+    code = "service_unavailable"
+
+
 class AuthenticationError(SentinelOpsError):
     status_code = 401
     code = "not_authenticated"
