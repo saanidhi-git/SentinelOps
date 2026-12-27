@@ -46,7 +46,8 @@ async def test_finished_investigation_is_stored(sessions, queued):
     saved, incident_status, steps = await result(sessions, queued)
     assert (saved.status, saved.error) == (InvestigationStatus.COMPLETED, None)
     assert saved.finished_at is not None
-    assert incident_status is IncidentStatus.INVESTIGATING
+    # The fake deployment is blamed, and rolling it back needs a person's approval.
+    assert incident_status is IncidentStatus.AWAITING_APPROVAL
     assert set(steps) == {
         "router",
         "metrics",
