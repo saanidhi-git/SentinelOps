@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     slack_webhook_url: SecretStr = SecretStr("")
     tool_timeout_seconds: float = Field(default=15, gt=0, le=120)
 
+    # "inline" runs investigations inside the API process and needs nothing else.
+    # "celery" hands them to separate workers through Redis.
+    investigation_runner: Literal["inline", "celery"] = "inline"
+    investigation_timeout_seconds: float = Field(default=300, gt=0, le=3600)
+    redis_url: str = "redis://localhost:6379/0"
+
     @model_validator(mode="after")
     def check_auth_secret(self) -> Self:
         length = len(self.auth_secret_key.get_secret_value())

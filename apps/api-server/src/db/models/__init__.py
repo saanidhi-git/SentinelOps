@@ -3,6 +3,17 @@
 from db.models.audit_log import AuditLog
 from db.models.base import Base
 from db.models.incident import Incident, IncidentStatus, Severity
+from db.models.investigation import Investigation, InvestigationStatus, InvestigationStep
 from db.models.user import User
 
-__all__ = ["AuditLog", "Base", "Incident", "IncidentStatus", "Severity", "User"]
+__all__ = [
+    "AuditLog",
+    "Base",
+    "Incident",
+    "IncidentStatus",
+    "Investigation",
+    "InvestigationStatus",
+    "InvestigationStep",
+    "Severity",
+    "User",
+]
