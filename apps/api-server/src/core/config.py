@@ -2,11 +2,14 @@
 
 import secrets
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import Field, SecretStr, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[4]
 
 
 class Settings(BaseSettings):
@@ -59,6 +62,9 @@ class Settings(BaseSettings):
     investigation_runner: Literal["inline", "celery"] = "inline"
     investigation_timeout_seconds: float = Field(default=300, gt=0, le=3600)
     redis_url: str = "redis://localhost:6379/0"
+
+    # Which services exist and depend on each other. Used to judge how risky a fix is.
+    topology_path: Path = _PROJECT_ROOT / "configs/topology.yaml"
 
     @model_validator(mode="after")
     def check_auth_secret(self) -> Self:

@@ -1,6 +1,6 @@
 """The investigation workflow.
 
-Router, then specialists side by side, then synthesis, then root cause.
+Router, then specialists side by side, then synthesis, root cause and suggested fixes.
 """
 
 import operator
@@ -9,7 +9,8 @@ from typing import Annotated, Any, TypedDict
 
 import structlog
 from agents._base.report import Agent, AgentReport, IncidentContext, Quality
-from agents.rootcause_agent.agent import RootCauseAgent
+from agents.remediation_agent.agent import RemediationAgent
+from agents.rootcause_agent.agent import RootCause, RootCauseAgent
 from agents.router_agent.agent import InvestigationPlan, RouterAgent
 from agents.synthesis_agent import Synthesis, SynthesisAgent
 from langgraph.graph import END, START, StateGraph
@@ -34,11 +35,13 @@ class InvestigationWorkflow:
         specialists: Sequence[Agent],
         synthesis: SynthesisAgent,
         root_cause: RootCauseAgent,
+        remediation: RemediationAgent,
     ) -> None:
         self._router = router
         self._specialists = {agent.name: agent for agent in specialists}
         self._synthesis = synthesis
         self._root_cause = root_cause
+        self._remediation = remediation
 
     async def run(
         self, incident: IncidentContext, finished: Outputs, save_step: SaveStep
@@ -63,11 +66,13 @@ class InvestigationWorkflow:
             graph.add_edge(name, "synthesis")
         add_step("synthesis", self._combine)
         add_step("root_cause", self._analyze)
+        add_step("remediation", self._propose)
 
         graph.add_edge(START, "router")
         graph.add_conditional_edges("router", self._chosen, list(self._specialists))
         graph.add_edge("synthesis", "root_cause")
-        graph.add_edge("root_cause", END)
+        graph.add_edge("root_cause", "remediation")
+        graph.add_edge("remediation", END)
         state = await graph.compile().ainvoke({"incident": incident, "outputs": finished})
         return state["outputs"]
 
@@ -103,3 +108,11 @@ class InvestigationWorkflow:
     async def _analyze(self, state: WorkflowState) -> BaseModel:
         synthesis = Synthesis.model_validate(state["outputs"]["synthesis"])
         return await self._root_cause.analyze(state["incident"], synthesis)
+
+    async def _propose(self, state: WorkflowState) -> BaseModel:
+        outputs = state["outputs"]
+        return self._remediation.propose(
+            state["incident"],
+            Synthesis.model_validate(outputs["synthesis"]),
+            RootCause.model_validate(outputs["root_cause"]),
+        )

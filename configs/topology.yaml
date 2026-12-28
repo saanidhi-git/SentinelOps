@@ -1,0 +1,15 @@
+# Example services. Replace them with your own.
+# critical: an outage directly affects customers.
+services:
+  api-gateway:
+    critical: true
+    depends_on: [auth-service, payment-api]
+  auth-service:
+    critical: true
+    depends_on: []
+  payment-api:
+    critical: true
+    depends_on: [auth-service, notification-service]
+  notification-service:
+    critical: false
+    depends_on: []

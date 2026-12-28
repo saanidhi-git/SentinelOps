@@ -12,6 +12,8 @@ from agents._base.summarizer import Summarizer
 from agents.deployment_agent.agent import DeploymentAgent
 from agents.logs_agent.agent import LogsAgent
 from agents.metrics_agent.agent import MetricsAgent
+from agents.remediation_agent.agent import RemediationAgent
+from agents.risk_agent.topology import Topology
 from agents.rootcause_agent.agent import RootCauseAgent
 from agents.router_agent.agent import RouterAgent
 from agents.synthesis_agent import SynthesisAgent
@@ -96,6 +98,7 @@ async def open_runner(
     settings: Settings, sessions: async_sessionmaker[AsyncSession]
 ) -> AsyncIterator[InvestigationRunner]:
     """Connect the real tools and LLM providers, and disconnect afterwards."""
+    topology = Topology.load(settings.topology_path)
     async with open_tools(settings) as tools, open_llm(settings) as llm:
         summarizer = Summarizer(llm)
         workflow = InvestigationWorkflow(
@@ -103,5 +106,6 @@ async def open_runner(
             [agent(tools, summarizer) for agent in (MetricsAgent, LogsAgent, DeploymentAgent)],
             SynthesisAgent(summarizer),
             RootCauseAgent(llm),
+            RemediationAgent(topology),
         )
         yield InvestigationRunner(sessions, workflow, settings.investigation_timeout_seconds)

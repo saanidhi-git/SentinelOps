@@ -41,5 +41,10 @@ def deployment(before: float, strength: float = 0.75, number: int = 1) -> Eviden
         id=f"deployment:{number}",
         summary=f"Deployed {before:g} minutes before.",
         strength=strength,
-        data={"created_at": minutes_before(before).isoformat()},
+        data={
+            "created_at": minutes_before(before).isoformat(),
+            "sha": "ab12cd3" + "0" * 33,
+            "environment": "production",
+            "risky": [],
+        },
     )

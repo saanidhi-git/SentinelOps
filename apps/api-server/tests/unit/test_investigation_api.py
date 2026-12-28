@@ -50,6 +50,8 @@ def test_investigation_runs_in_the_background(client):
     # Nothing could be reached, and the result says so instead of looking healthy.
     assert body["steps"]["synthesis"]["quality"] == "missing"
     assert body["steps"]["root_cause"]["verdict"] == "unknown"
+    [option] = body["steps"]["remediation"]["options"]
+    assert (option["action"]["kind"], option["risk"]) == ("manual", None)
 
     assert client.post(path).status_code == 202
     assert len(client.get(path).json()) == 2

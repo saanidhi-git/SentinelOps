@@ -3,6 +3,8 @@
 from agent_helpers import NO_LLM
 from agents._base.report import AgentReport, Quality
 from agents._base.summarizer import Summarizer
+from agents.remediation_agent.agent import RemediationAgent
+from agents.risk_agent.topology import Topology
 from agents.rootcause_agent.agent import RootCauseAgent
 from agents.router_agent.agent import RouterAgent
 from agents.synthesis_agent import SynthesisAgent
@@ -38,5 +40,9 @@ def fake_agents(**errors) -> list[FakeAgent]:
 def workflow_of(agents, router=None) -> InvestigationWorkflow:
     synthesis = SynthesisAgent(Summarizer(NO_LLM))
     return InvestigationWorkflow(
-        router or RouterAgent(NO_LLM), agents, synthesis, RootCauseAgent(NO_LLM)
+        router or RouterAgent(NO_LLM),
+        agents,
+        synthesis,
+        RootCauseAgent(NO_LLM),
+        RemediationAgent(Topology()),
     )
