@@ -6,7 +6,8 @@ system could carry out, the incident moves to `awaiting_approval` until a person
 1. `GET /approvals` lists what is waiting, with the reason and the risk of each option.
 2. `POST /approvals/{id}/approve` with `{"option": 0}` approves one option, or
    `POST /approvals/{id}/reject` turns all of them down.
-3. The incident goes back to `investigating`. Check the service, then resolve the incident.
+3. The incident goes back to `investigating`. Check the service, then resolve the incident
+   and [review it](reviews.md).
 
 ## Safeguards
 
