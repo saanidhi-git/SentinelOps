@@ -84,6 +84,18 @@ class InvestigationRepository:
         )
         return [*await self._session.scalars(query)]
 
+    async def last_completed(self, incident_id: uuid.UUID) -> Investigation | None:
+        query = (
+            select(Investigation)
+            .where(
+                Investigation.incident_id == incident_id,
+                Investigation.status == InvestigationStatus.COMPLETED,
+            )
+            .order_by(Investigation.finished_at.desc())
+            .limit(1)
+        )
+        return await self._session.scalar(query)
+
     async def save_step(self, investigation_id: uuid.UUID, name: str, output: dict) -> None:
         self._session.add(
             InvestigationStep(investigation_id=investigation_id, name=name, output=output)

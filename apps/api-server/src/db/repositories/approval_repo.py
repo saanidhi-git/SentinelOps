@@ -57,6 +57,20 @@ class ApprovalRepository:
         )
         return [*await self._session.scalars(query)]
 
+    async def last_carried_out(self, incident_id: uuid.UUID) -> Approval | None:
+        """The last approved action, unless it certainly never happened."""
+        query = (
+            select(Approval)
+            .where(
+                Approval.incident_id == incident_id,
+                Approval.chosen_option.is_not(None),
+                Approval.status != ApprovalStatus.FAILED,
+            )
+            .order_by(Approval.decided_at.desc())
+            .limit(1)
+        )
+        return await self._session.scalar(query)
+
     async def decide(
         self,
         approval: Approval,
