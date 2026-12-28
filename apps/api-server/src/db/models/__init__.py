@@ -5,6 +5,7 @@ from db.models.audit_log import AuditLog
 from db.models.base import Base
 from db.models.incident import Incident, IncidentStatus, Severity
 from db.models.investigation import Investigation, InvestigationStatus, InvestigationStep
+from db.models.review import Review
 from db.models.user import User
 
 __all__ = [
@@ -17,6 +18,7 @@ __all__ = [
     "Investigation",
     "InvestigationStatus",
     "InvestigationStep",
+    "Review",
     "Severity",
     "User",
 ]

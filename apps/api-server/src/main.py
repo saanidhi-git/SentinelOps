@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from api.dependencies import limit_requests
 from api.middleware.error_handler import register_error_handlers
-from api.routes import approvals, audit, auth, health, incidents, investigations
+from api.routes import approvals, audit, auth, health, incidents, investigations, reviews
 from core.config import Settings, get_settings
 from core.logging import configure_logging
 from core.rate_limit import RateLimiter
@@ -46,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)
     # Health checks stay unlimited so monitoring never gets blocked.
-    for module in (auth, incidents, investigations, approvals, audit):
+    for module in (auth, incidents, investigations, approvals, reviews, audit):
         app.include_router(module.router, dependencies=[Depends(limit_requests)])
     return app
 
