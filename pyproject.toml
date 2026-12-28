@@ -22,6 +22,8 @@ dependencies = [
   # Brings the redis version it works with. A separate redis pin broke sending tasks.
   "kombu[redis]==5.7.0",
   "PyYAML==6.0.2",
+  # Keep the server version in .github/workflows/ci.yml the same.
+  "qdrant-client==1.21.0",
 ]
 
 [project.optional-dependencies]
