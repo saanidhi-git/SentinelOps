@@ -66,6 +66,15 @@ class Settings(BaseSettings):
     # Which services exist and depend on each other. Used to judge how risky a fix is.
     topology_path: Path = _PROJECT_ROOT / "configs/topology.yaml"
 
+    # Where similar past incidents are searched. Empty means inside this process.
+    qdrant_url: str = ""
+    qdrant_api_key: SecretStr = SecretStr("")
+    # An OpenAI-compatible embeddings API. Without URL and model, shared words are compared.
+    embedding_base_url: str = ""
+    embedding_api_key: SecretStr = SecretStr("")
+    embedding_model: str = ""
+    embedding_min_similarity: float = Field(default=0.6, ge=0, le=1)
+
     # Approved actions are sent to this address. Empty means people carry them out by hand.
     action_webhook_url: str = Field(default="", pattern=r"^(https?://.+)?$")
     action_webhook_secret: SecretStr = SecretStr("")
