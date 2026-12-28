@@ -21,6 +21,8 @@ OFFLINE = {
     "llm_base_url": "",
     "llm_secondary_base_url": "",
     "llm_local_base_url": "",
+    "qdrant_url": "",
+    "embedding_base_url": "",
     "tool_timeout_seconds": 0.5,
 }
 
