@@ -60,13 +60,15 @@ class InvestigationRepository:
         )
         return result.rowcount == 1
 
-    async def finish(self, investigation_id: uuid.UUID, error: str | None = None) -> None:
+    async def finish(self, investigation_id: uuid.UUID, error: str | None = None) -> bool:
+        """False if it had already finished."""
         status = InvestigationStatus.FAILED if error else InvestigationStatus.COMPLETED
-        await self._session.execute(
+        result = await self._session.execute(
             update(Investigation)
             .where(Investigation.id == investigation_id, Investigation.status.in_(_UNFINISHED))
             .values(status=status, error=error, finished_at=utc_now())
         )
+        return result.rowcount == 1
 
     async def get(self, investigation_id: uuid.UUID) -> Investigation:
         investigation = await self._session.get(Investigation, investigation_id)

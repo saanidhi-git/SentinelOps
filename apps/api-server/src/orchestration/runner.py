@@ -25,9 +25,11 @@ from db.repositories.investigation_repo import InvestigationRepository
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from tools.factory import open_tools
 
+from orchestration.approvals import request_approval
 from orchestration.workflow import InvestigationWorkflow
 
 logger = structlog.get_logger(__name__)
+_APPROVAL_LIFETIME = timedelta(minutes=30)
 
 
 def lease_for(timeout_seconds: float) -> timedelta:
@@ -41,10 +43,12 @@ class InvestigationRunner:
         sessions: async_sessionmaker[AsyncSession],
         workflow: InvestigationWorkflow,
         timeout_seconds: float,
+        approval_lifetime: timedelta = _APPROVAL_LIFETIME,
     ) -> None:
         self._sessions = sessions
         self._workflow = workflow
         self._timeout = timeout_seconds
+        self._approval_lifetime = approval_lifetime
 
     async def run(self, investigation_id: uuid.UUID) -> None:
         async with self._sessions() as session:
@@ -73,18 +77,24 @@ class InvestigationRunner:
         except Exception:
             logger.exception("investigation_failed", id=str(investigation_id))
             error = "Unexpected failure, see the server log"
-        await finish(self._sessions, investigation_id, error)
+        await finish(self._sessions, investigation_id, error, self._approval_lifetime)
 
 
 async def finish(
-    sessions: async_sessionmaker[AsyncSession], investigation_id: uuid.UUID, error: str | None
+    sessions: async_sessionmaker[AsyncSession],
+    investigation_id: uuid.UUID,
+    error: str | None,
+    approval_lifetime: timedelta = _APPROVAL_LIFETIME,
 ) -> None:
     async with sessions() as session:
         repo = InvestigationRepository(session)
-        await repo.finish(investigation_id, error)
-        if error:
+        if not await repo.finish(investigation_id, error):
+            return
+        investigation = await repo.get(investigation_id)
+        if not error:
+            await request_approval(session, investigation, approval_lifetime)
+        else:
             incidents = IncidentRepository(session)
-            investigation = await repo.get(investigation_id)
             incident = await incidents.get(investigation.incident_id, for_update=True)
             # Someone may have resolved the incident in the meantime.
             if incident.status is IncidentStatus.INVESTIGATING:
@@ -108,4 +118,9 @@ async def open_runner(
             RootCauseAgent(llm),
             RemediationAgent(topology),
         )
-        yield InvestigationRunner(sessions, workflow, settings.investigation_timeout_seconds)
+        yield InvestigationRunner(
+            sessions,
+            workflow,
+            settings.investigation_timeout_seconds,
+            timedelta(minutes=settings.approval_minutes),
+        )

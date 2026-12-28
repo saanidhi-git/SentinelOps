@@ -2,16 +2,17 @@
 
 Sign in with `POST /auth/login`, then send `Authorization: Bearer <token>`.
 
-| Role | Read incidents | Send alerts | Change status | Audit log | Manage users |
-|---|---|---|---|---|---|
-| viewer | yes | | | | |
-| operator | yes | yes | yes | | |
-| service | | yes | | | |
-| admin | yes | yes | yes | yes | yes |
+| Role | Read incidents | Send alerts | Change status | Approve actions | Audit log | Manage users |
+|---|---|---|---|---|---|---|
+| viewer | yes | | | | | |
+| operator | yes | yes | yes | low and medium risk | | |
+| service | | yes | | | | |
+| admin | yes | yes | yes | all | yes | yes |
 
 - Passwords are stored as salted scrypt hashes.
 - Users are looked up on every request, so disabling an account works immediately.
-- Logins, new users, new incidents and status changes are written to the audit log.
+- Logins, new users, new incidents, status changes and every
+  decision about an action are written to the audit log.
 
 ## Known limits
 

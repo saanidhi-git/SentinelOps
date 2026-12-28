@@ -66,6 +66,11 @@ class Settings(BaseSettings):
     # Which services exist and depend on each other. Used to judge how risky a fix is.
     topology_path: Path = _PROJECT_ROOT / "configs/topology.yaml"
 
+    # Approved actions are sent to this address. Empty means people carry them out by hand.
+    action_webhook_url: str = Field(default="", pattern=r"^(https?://.+)?$")
+    action_webhook_secret: SecretStr = SecretStr("")
+    approval_minutes: int = Field(default=30, ge=1, le=24 * 60)
+
     @model_validator(mode="after")
     def check_auth_secret(self) -> Self:
         length = len(self.auth_secret_key.get_secret_value())
@@ -73,6 +78,12 @@ class Settings(BaseSettings):
             self.auth_secret_key = SecretStr(secrets.token_urlsafe(48))
         elif length < 32:
             raise ValueError("AUTH_SECRET_KEY must be at least 32 characters")
+        return self
+
+    @model_validator(mode="after")
+    def check_action_webhook(self) -> Self:
+        if self.action_webhook_url and len(self.action_webhook_secret.get_secret_value()) < 32:
+            raise ValueError("ACTION_WEBHOOK_SECRET must be at least 32 characters")
         return self
 
     @computed_field(repr=False)

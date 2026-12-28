@@ -3,9 +3,10 @@
 import uuid
 
 from core.exceptions import InvalidTransitionError, NotFoundError
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from db.models.approval import Approval, ApprovalStatus
 from db.models.incident import ALLOWED_TRANSITIONS, Incident, IncidentStatus, Severity
 
 
@@ -42,6 +43,15 @@ class IncidentRepository:
         incident = await self.get(incident_id, for_update=True)
         if target not in ALLOWED_TRANSITIONS[incident.status]:
             raise InvalidTransitionError(f"Cannot move from {incident.status} to {target}")
+        if incident.status is IncidentStatus.AWAITING_APPROVAL:
+            # An undecided question about an incident that moved on must not be answered later.
+            await self._session.execute(
+                update(Approval)
+                .where(
+                    Approval.incident_id == incident_id, Approval.status == ApprovalStatus.PENDING
+                )
+                .values(status=ApprovalStatus.WITHDRAWN)
+            )
         incident.status = target
         await self._session.flush()
         return incident

@@ -9,7 +9,7 @@ Each milestone is finished only when its tests pass.
 - [x] 5. Agents: router, metrics, logs, deployment
 - [x] 6. Orchestration: LangGraph workflow, checkpoints, Celery workers
 - [x] 7. Reasoning: evidence graph, root cause, causality, counterfactuals
-- [ ] 8. Risk, remediation, human approval, guarded execution
+- [x] 8. Risk, remediation, human approval, guarded execution
 - [ ] 9. Memory and retrieval: Qdrant, patterns, postmortems, feedback
 - [ ] 10. Replay, simulation, evaluation and benchmarks
 - [ ] 11. Next.js operator dashboard
