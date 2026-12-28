@@ -1,4 +1,4 @@
-"""Integration tests use a real PostgreSQL and Redis. Without their URLs they are skipped."""
+"""Integration tests use real servers. Without their URLs they are skipped."""
 
 import asyncio
 import os
@@ -49,3 +49,8 @@ async def sessions(postgres_url):
 @pytest.fixture
 def redis_url() -> str:
     return service_url("TEST_REDIS_URL")
+
+
+@pytest.fixture
+def qdrant_url() -> str:
+    return service_url("TEST_QDRANT_URL")
