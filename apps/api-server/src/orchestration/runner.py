@@ -22,6 +22,7 @@ from core.resilience.resilient_llm_client import open_llm
 from db.models import IncidentStatus
 from db.repositories.incident_repo import IncidentRepository
 from db.repositories.investigation_repo import InvestigationRepository
+from memory.long_term.incident_memory import open_memory
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from tools.factory import open_tools
 
@@ -109,7 +110,11 @@ async def open_runner(
 ) -> AsyncIterator[InvestigationRunner]:
     """Connect the real tools and LLM providers, and disconnect afterwards."""
     topology = Topology.load(settings.topology_path)
-    async with open_tools(settings) as tools, open_llm(settings) as llm:
+    async with (
+        open_tools(settings) as tools,
+        open_llm(settings) as llm,
+        open_memory(settings, sessions) as memory,
+    ):
         summarizer = Summarizer(llm)
         workflow = InvestigationWorkflow(
             RouterAgent(llm),
@@ -117,6 +122,7 @@ async def open_runner(
             SynthesisAgent(summarizer),
             RootCauseAgent(llm),
             RemediationAgent(topology),
+            memory,
         )
         yield InvestigationRunner(
             sessions,

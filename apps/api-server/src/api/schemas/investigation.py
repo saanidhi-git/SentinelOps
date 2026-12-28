@@ -18,6 +18,6 @@ class InvestigationRead(BaseModel):
 
 
 class InvestigationDetail(InvestigationRead):
-    # Results by step name: router, metrics, logs, deployment, synthesis,
+    # Results by step name: router, metrics, logs, deployment, synthesis, memory,
     # root_cause and remediation.
     steps: dict[str, dict[str, Any]]

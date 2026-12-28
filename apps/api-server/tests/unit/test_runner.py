@@ -54,6 +54,7 @@ async def test_finished_investigation_is_stored(sessions, queued):
         "logs",
         "deployment",
         "synthesis",
+        "memory",
         "root_cause",
         "remediation",
     }

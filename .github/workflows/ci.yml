@@ -40,7 +40,12 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      qdrant:
+        # The same version as qdrant-client in pyproject.toml.
+        image: qdrant/qdrant:v1.21.0
+        ports: ["6333:6333"]
     env:
+      TEST_QDRANT_URL: http://localhost:6333
       TEST_POSTGRES_URL: postgresql+psycopg://sentinelops:ci-only@localhost:5432/sentinelops_test
       TEST_REDIS_URL: redis://localhost:6379/0
     steps:
@@ -50,4 +55,6 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -e ".[dev]"
+      # The Qdrant image has no tool for a health check inside it.
+      - run: curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors localhost:6333/readyz
       - run: pytest apps/api-server/tests/integration

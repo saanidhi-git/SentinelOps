@@ -24,6 +24,8 @@ def environment(monkeypatch, database_url):
         "LLM_BASE_URL": "",
         "LLM_SECONDARY_BASE_URL": "",
         "LLM_LOCAL_BASE_URL": "",
+        "QDRANT_URL": "",
+        "EMBEDDING_BASE_URL": "",
     }.items():
         monkeypatch.setenv(name, value)
     get_settings.cache_clear()

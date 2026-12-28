@@ -8,6 +8,7 @@ from agents.risk_agent.topology import Topology
 from agents.rootcause_agent.agent import RootCauseAgent
 from agents.router_agent.agent import RouterAgent
 from agents.synthesis_agent import SynthesisAgent
+from memory.long_term.incident_memory import Recollection
 from orchestration.workflow import InvestigationWorkflow
 from signal_helpers import deployment, log, metric
 
@@ -33,11 +34,16 @@ class FakeAgent:
         )
 
 
+class NoMemory:
+    async def recall(self, incident, synthesis) -> Recollection:
+        return Recollection()
+
+
 def fake_agents(**errors) -> list[FakeAgent]:
     return [FakeAgent(name, errors.get(name)) for name in ("metrics", "logs", "deployment")]
 
 
-def workflow_of(agents, router=None) -> InvestigationWorkflow:
+def workflow_of(agents, router=None, memory=None) -> InvestigationWorkflow:
     synthesis = SynthesisAgent(Summarizer(NO_LLM))
     return InvestigationWorkflow(
         router or RouterAgent(NO_LLM),
@@ -45,4 +51,5 @@ def workflow_of(agents, router=None) -> InvestigationWorkflow:
         synthesis,
         RootCauseAgent(NO_LLM),
         RemediationAgent(Topology()),
+        memory or NoMemory(),
     )

@@ -1,6 +1,7 @@
 """The investigation workflow.
 
 Router, then specialists side by side, then synthesis, root cause and suggested fixes.
+Similar past incidents are looked up at the same time as the root cause.
 """
 
 import operator
@@ -14,6 +15,7 @@ from agents.rootcause_agent.agent import RootCause, RootCauseAgent
 from agents.router_agent.agent import InvestigationPlan, RouterAgent
 from agents.synthesis_agent import Synthesis, SynthesisAgent
 from langgraph.graph import END, START, StateGraph
+from memory.long_term.incident_memory import IncidentMemory
 from pydantic import BaseModel
 
 logger = structlog.get_logger(__name__)
@@ -36,12 +38,14 @@ class InvestigationWorkflow:
         synthesis: SynthesisAgent,
         root_cause: RootCauseAgent,
         remediation: RemediationAgent,
+        memory: IncidentMemory,
     ) -> None:
         self._router = router
         self._specialists = {agent.name: agent for agent in specialists}
         self._synthesis = synthesis
         self._root_cause = root_cause
         self._remediation = remediation
+        self._memory = memory
 
     async def run(
         self, incident: IncidentContext, finished: Outputs, save_step: SaveStep
@@ -65,11 +69,15 @@ class InvestigationWorkflow:
             add_step(name, self._specialist_work(agent))
             graph.add_edge(name, "synthesis")
         add_step("synthesis", self._combine)
+        add_step("memory", self._recall)
         add_step("root_cause", self._analyze)
         add_step("remediation", self._propose)
 
         graph.add_edge(START, "router")
         graph.add_conditional_edges("router", self._chosen, list(self._specialists))
+        # Past incidents are shown to people, but do not influence what is concluded today.
+        graph.add_edge("synthesis", "memory")
+        graph.add_edge("memory", END)
         graph.add_edge("synthesis", "root_cause")
         graph.add_edge("root_cause", "remediation")
         graph.add_edge("remediation", END)
@@ -104,6 +112,10 @@ class InvestigationWorkflow:
         plan = InvestigationPlan.model_validate(outputs["router"])
         reports = [AgentReport.model_validate(outputs[name]) for name in plan.specialists]
         return await self._synthesis.combine(state["incident"], plan, reports)
+
+    async def _recall(self, state: WorkflowState) -> BaseModel:
+        synthesis = Synthesis.model_validate(state["outputs"]["synthesis"])
+        return await self._memory.recall(state["incident"], synthesis)
 
     async def _analyze(self, state: WorkflowState) -> BaseModel:
         synthesis = Synthesis.model_validate(state["outputs"]["synthesis"])
