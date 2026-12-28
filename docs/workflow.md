@@ -2,12 +2,13 @@
 
 ```
 router -> metrics, logs, deployment (side by side) -> synthesis -> root cause -> suggested fixes
-                                                                                |
-                                                               approval by a person -> action
+                                                          |                     |
+                                                          -> memory   approval by a person -> action
 ```
 
 1. `POST /incidents/{id}/investigations` queues an investigation and answers at once.
 2. LangGraph runs the steps. Each result is saved to the database when it is ready.
+   Similar past incidents are looked up on the side; see [memory](memory.md).
 3. `GET /investigations/{id}` shows the status and the results so far.
 
 An incident has at most one unfinished investigation. If the process running it dies, start
