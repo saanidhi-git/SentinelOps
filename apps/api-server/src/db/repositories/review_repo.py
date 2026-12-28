@@ -7,6 +7,7 @@ from core.exceptions import NotFoundError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from db.models.incident import Incident
 from db.models.review import Review
 
 
@@ -42,12 +43,36 @@ class ReviewRepository:
         )
         return [tuple(row) for row in await self._session.execute(query)]
 
-    async def count_actions(self) -> list[tuple[str, bool, int]]:
-        """How often each action helped and did not help."""
+    async def count_actions(self, service: str | None = None) -> list[tuple[str, bool, int]]:
+        """How often each action helped and did not help, for one service or for all."""
         columns = (Review.action, Review.action_helped)
         query = (
             select(*columns, func.count())
             .where(Review.action.is_not(None), Review.action_helped.is_not(None))
             .group_by(*columns)
         )
+        if service is not None:
+            query = query.join(Incident).where(Incident.service == service)
         return [tuple(row) for row in await self._session.execute(query)]
+
+    async def count_causes(self, service: str) -> list[tuple[str, int]]:
+        """How often each cause was confirmed for a service, most frequent first."""
+        query = (
+            select(Review.cause, func.count())
+            .join(Incident)
+            .where(Incident.service == service)
+            .group_by(Review.cause)
+            .order_by(func.count().desc(), Review.cause)
+        )
+        return [tuple(row) for row in await self._session.execute(query)]
+
+    async def newest_ids(self, limit: int) -> list[uuid.UUID]:
+        query = select(Review.incident_id).order_by(Review.created_at.desc()).limit(limit)
+        return [*await self._session.scalars(query)]
+
+    async def with_incidents(
+        self, incident_ids: list[uuid.UUID]
+    ) -> dict[uuid.UUID, tuple[Incident, Review]]:
+        query = select(Incident, Review).join(Review).where(Incident.id.in_(incident_ids))
+        rows = await self._session.execute(query)
+        return {incident.id: (incident, review) for incident, review in rows}
