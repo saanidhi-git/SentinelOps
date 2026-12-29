@@ -1,0 +1,239 @@
+# Made-up incidents with a known cause. They measure how well investigations work, and serve
+# as demo data. Times are minutes before the alert.
+#
+# cause: the right answer, or null if nothing can be known from the evidence.
+# metrics: [normal value, value since the problem started]. Others stay normal.
+scenarios:
+  - name: bad-deployment
+    title: Payments fail
+    service: payment-api
+    cause: change
+    started: 10
+    metrics: {error_rate: [0.002, 0.3], latency_p95: [0.2, 0.9]}
+    logs:
+      - {text: "ERROR NullPointerException in PaymentService.charge", count: 60, from: 10}
+    deployments:
+      - {at: 12, message: "Rewrite charge handling", files: [src/payment_service.py]}
+
+  - name: bad-migration
+    title: Orders cannot be saved
+    service: order-service
+    cause: change
+    started: 6
+    metrics: {error_rate: [0.001, 0.45]}
+    logs:
+      - {text: "ERROR column orders.discount does not exist", count: 90, from: 6}
+    deployments:
+      - {at: 7, message: "Add discounts", files: [migrations/0042_discount.sql, src/orders.py]}
+
+  - name: broken-config
+    title: Login errors after configuration change
+    service: auth-service
+    cause: change
+    started: 4
+    metrics: {error_rate: [0.004, 0.6]}
+    logs:
+      - {text: "ERROR authentication failed for session store", count: 80, from: 4}
+    deployments:
+      - {at: 5, message: "Tidy settings", files: [config/production.toml]}
+
+  - name: slow-leak-from-deployment
+    title: Service keeps restarting
+    service: recommendation-api
+    cause: change
+    started: 25
+    metrics: {memory: [400000000, 1500000000], error_rate: [0.002, 0.08]}
+    logs:
+      - {text: "FATAL error: java.lang.OutOfMemoryError: Java heap space", count: 12, from: 15}
+    deployments:
+      - {at: 300, message: "Cache recommendations in memory", files: [src/cache.py]}
+
+  - name: memory-leak
+    title: Notifications are delayed
+    service: notification-service
+    cause: memory
+    started: 28
+    metrics: {memory: [300000000, 1200000000], latency_p95: [0.3, 1.1]}
+    logs:
+      - {text: "FATAL error: out of memory, worker killed", count: 9, from: 8}
+
+  - name: traffic-spike
+    title: Shop is slow
+    service: api-gateway
+    cause: traffic_rise
+    started: 20
+    metrics:
+      request_rate: [120, 700]
+      cpu: [0.8, 3.6]
+      latency_p95: [0.15, 1.4]
+    logs:
+      - {text: "ERROR request timeout after 5000 ms", count: 40, from: 15}
+
+  - name: spike-with-unrelated-deployment
+    title: Ticket sale is slow
+    service: ticket-api
+    cause: traffic_rise
+    started: 15
+    metrics:
+      request_rate: [50, 900]
+      cpu: [0.5, 3.9]
+      latency_p95: [0.2, 2.5]
+    deployments:
+      - {at: 200, message: "Fix typo in help text", files: [docs/help.md]}
+
+  - name: disk-full
+    title: Search does not update
+    service: search-index
+    cause: disk_full
+    started: 18
+    metrics: {error_rate: [0.001, 0.25]}
+    logs:
+      - {text: "ERROR write failed: no space left on device", count: 70, from: 18}
+
+  - name: disk-full-with-innocent-deployment
+    title: Uploads fail
+    service: file-storage
+    cause: disk_full
+    started: 12
+    metrics: {error_rate: [0.001, 0.4]}
+    logs:
+      - {text: "ERROR cannot store upload: No space left on device", count: 85, from: 12}
+    deployments:
+      - {at: 240, message: "Update readme", files: [README.md]}
+
+  - name: expired-certificate
+    title: Partners cannot connect
+    service: partner-gateway
+    cause: network
+    started: 9
+    metrics: {error_rate: [0.002, 0.7]}
+    logs:
+      - {text: "ERROR TLS handshake failed: certificate has expired", count: 100, from: 9}
+
+  - name: database-refuses-connections
+    title: Accounts unavailable
+    service: account-service
+    cause: connection
+    started: 7
+    metrics: {error_rate: [0.001, 0.8], latency_p95: [0.1, 0.6]}
+    logs:
+      - {text: "ERROR connection refused: postgres:5432", count: 75, from: 7}
+
+  - name: slow-dependency
+    title: Checkout hangs
+    service: checkout-api
+    cause: timeout
+    started: 14
+    metrics: {latency_p95: [0.3, 8.0], error_rate: [0.002, 0.12]}
+    logs:
+      - {text: "ERROR deadline exceeded calling tax-service", count: 45, from: 14}
+
+  - name: revoked-credentials
+    title: Reports are empty
+    service: report-service
+    cause: access_denied
+    started: 11
+    metrics: {error_rate: [0.003, 0.5]}
+    logs:
+      - {text: "ERROR access denied for user reporting to table sales", count: 55, from: 11}
+
+  - name: bug-triggered-by-data
+    title: Some invoices fail
+    service: invoice-service
+    cause: other_error
+    started: 16
+    metrics: {error_rate: [0.002, 0.09]}
+    logs:
+      - {text: "ERROR ValueError: invalid literal for currency 'XBT'", count: 35, from: 16}
+
+  - name: attempted-fix-is-not-the-cause
+    title: Mail is not sent
+    service: mail-service
+    cause: connection
+    started: 25
+    metrics: {error_rate: [0.001, 0.5]}
+    logs:
+      - {text: "ERROR connection refused by smtp relay", count: 90, from: 25}
+    deployments:
+      - {at: 5, message: "Retry sending mail", files: [src/sender.py]}
+
+  - name: old-noise-and-bad-deployment
+    title: Profile page is broken
+    service: profile-api
+    cause: change
+    started: 8
+    metrics: {error_rate: [0.01, 0.35]}
+    logs:
+      - {text: "ERROR TypeError: profile.avatar is undefined", count: 65, from: 8}
+      - {text: "ERROR timeout reading optional banner", count: 6, from: 29}
+    deployments:
+      - {at: 9, message: "New avatar format", files: [src/profile.ts]}
+
+  - name: errors-without-explanation
+    title: Error rate is high
+    service: catalog-api
+    cause: null
+    started: 10
+    metrics: {error_rate: [0.002, 0.15]}
+
+  - name: false-alarm
+    title: Someone reported a slow page
+    service: blog
+    cause: null
+
+  - name: monitoring-is-down
+    title: Inventory alert
+    service: inventory-api
+    cause: null
+    unavailable: [prometheus, loki, github]
+
+  # Hard ones. Some are answered wrongly today, and they stay here for that reason.
+  - name: database-dies-after-harmless-deployment
+    title: Bookings fail
+    service: booking-api
+    cause: connection
+    started: 8
+    metrics: {error_rate: [0.001, 0.7]}
+    logs:
+      - {text: "ERROR connection refused: booking-db:5432", count: 80, from: 8}
+    deployments:
+      - {at: 20, message: "Change button color", files: [src/theme.css]}
+
+  - name: dependency-slows-down-after-harmless-deployment
+    title: Quotes are slow
+    service: quote-api
+    cause: timeout
+    started: 15
+    metrics: {latency_p95: [0.3, 6.0]}
+    logs:
+      - {text: "ERROR timeout calling exchange-rates", count: 50, from: 15}
+    deployments:
+      - {at: 30, message: "Translate labels", files: [locales/de.json]}
+
+  - name: disk-full-in-unusual-words
+    title: Backups are missing
+    service: backup-service
+    cause: disk_full
+    started: 13
+    metrics: {error_rate: [0.001, 0.3]}
+    logs:
+      - {text: "ERROR write returned ENOSPC", count: 40, from: 13}
+
+  - name: nightly-job-uses-all-cpu
+    title: API is slow at night
+    service: pricing-api
+    cause: cpu
+    started: 20
+    metrics: {cpu: [0.4, 3.8], latency_p95: [0.2, 1.2]}
+
+  - name: spike-minutes-after-deployment
+    title: Campaign page is slow
+    service: campaign-api
+    cause: traffic_rise
+    started: 10
+    metrics:
+      request_rate: [30, 800]
+      cpu: [0.3, 3.7]
+      latency_p95: [0.2, 3.0]
+    deployments:
+      - {at: 25, message: "Publish campaign page", files: [pages/campaign.html]}
