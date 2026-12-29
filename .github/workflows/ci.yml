@@ -77,3 +77,26 @@ jobs:
       - run: npm test
       # Also checks the types.
       - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_ENV_FILES: .env.docker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install httpx==0.27.2
+      # Passwords for this run only.
+      - run: |
+          for name in POSTGRES_PASSWORD AUTH_SECRET_KEY GRAFANA_PASSWORD SMOKE_PASSWORD; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" | tee -a .env.docker >> "$GITHUB_ENV"
+          done
+      - run: docker compose up --build --detach
+      - run: printf '%s\n%s\n' "$SMOKE_PASSWORD" "$SMOKE_PASSWORD" | docker compose run --rm --no-deps -T api python scripts/create_admin.py admin
+      - run: python scripts/smoke_test.py --monitoring
+      - run: docker compose logs --tail 60
+        if: failure()
