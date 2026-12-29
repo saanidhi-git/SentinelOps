@@ -32,5 +32,4 @@ Add `--pool=solo` on Windows. Run it with the same settings as the API.
 
 ## Not there yet
 
-Investigations are started by a person, not automatically by an alert. Nobody
-is notified when an approval is waiting; look at `GET /approvals`.
+Investigations are started by a person, not automatically by an alert.
