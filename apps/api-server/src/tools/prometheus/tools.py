@@ -23,7 +23,7 @@ class Metric(StrEnum):
 
 
 # $S is replaced with the service name.
-_QUERIES: dict[Metric, tuple[str, str]] = {
+QUERIES: dict[Metric, tuple[str, str]] = {
     Metric.REQUEST_RATE: (
         'sum(rate(http_requests_total{service="$S"}[2m]))',
         "requests per second",
@@ -71,7 +71,7 @@ def summarize(before: list[float], current: list[float]) -> dict[str, Any]:
 
 def prometheus_tools(client: PrometheusClient) -> list[Tool]:
     async def service_metric(args: ServiceMetricArguments) -> dict[str, Any]:
-        template, unit = _QUERIES[args.metric]
+        template, unit = QUERIES[args.metric]
         query = template.replace("$S", args.service)
         window = timedelta(minutes=args.minutes)
         now = datetime.now(UTC)
