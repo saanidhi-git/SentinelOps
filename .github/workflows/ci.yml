@@ -58,3 +58,22 @@ jobs:
       # The Qdrant image has no tool for a health check inside it.
       - run: curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors localhost:6333/readyz
       - run: pytest apps/api-server/tests/integration
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web-dashboard
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web-dashboard/package-lock.json
+      - run: npm ci
+      - run: npm test
+      # Also checks the types.
+      - run: npm run build

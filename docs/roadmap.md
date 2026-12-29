@@ -12,5 +12,5 @@ Each milestone is finished only when its tests pass.
 - [x] 8. Risk, remediation, human approval, guarded execution
 - [x] 9. Memory and retrieval: Qdrant, patterns, postmortems, feedback
 - [x] 10. Replay, simulation, evaluation and benchmarks
-- [ ] 11. Next.js operator dashboard
+- [x] 11. Next.js operator dashboard
 - [ ] 12. Docker Compose stack, observability, docs
