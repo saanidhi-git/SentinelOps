@@ -1,0 +1,143 @@
+# docker compose --env-file .env.docker up --build
+# Explained in docs/deployment.md.
+
+x-backend: &backend
+  image: sentinelops-api
+  build:
+    context: .
+    dockerfile: apps/api-server/Dockerfile
+  environment: &settings
+    APP_ENV: production
+    AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:?Set it in .env.docker}
+    POSTGRES_SERVER: postgres
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in .env.docker}
+    REDIS_URL: redis://redis:6379/0
+    QDRANT_URL: http://qdrant:6333
+    INVESTIGATION_RUNNER: celery
+    # All users of the dashboard share one address.
+    API_RATE_LIMIT: 1200
+    LOGIN_RATE_LIMIT: 30
+    PROMETHEUS_URL: ${PROMETHEUS_URL:-http://demo-monitoring:9099}
+    LOKI_URL: ${LOKI_URL:-http://demo-monitoring:9099}
+    GITHUB_API_URL: ${GITHUB_API_URL:-http://demo-monitoring:9099}
+    GITHUB_OWNER: ${GITHUB_OWNER:-demo}
+    GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    LLM_BASE_URL: ${LLM_BASE_URL:-}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    LLM_MODEL: ${LLM_MODEL:-}
+    EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+    EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+    SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    ACTION_WEBHOOK_URL: ${ACTION_WEBHOOK_URL:-}
+    ACTION_WEBHOOK_SECRET: ${ACTION_WEBHOOK_SECRET:-}
+    DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:3000}
+  extra_hosts: ["host.docker.internal:host-gateway"]
+
+services:
+  migrate:
+    <<: *backend
+    command: alembic -c apps/api-server/alembic.ini upgrade head
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    restart: unless-stopped
+    # Only reachable from this computer. Other people use the dashboard.
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://localhost:8000/health/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  worker:
+    <<: *backend
+    restart: unless-stopped
+    command: celery -A workers.celery_app worker --loglevel=info --concurrency=2
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      qdrant: { condition: service_started }
+
+  demo-monitoring:
+    <<: *backend
+    restart: unless-stopped
+    command: python scripts/run_demo_monitoring.py
+    environment:
+      DEMO_HOST: 0.0.0.0
+
+  dashboard:
+    image: sentinelops-dashboard
+    build: apps/web-dashboard
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  postgres:
+    image: postgres:16.16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sentinelops
+      POSTGRES_DB: sentinelops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in .env.docker}
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sentinelops", "-d", "sentinelops"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7.4.12
+    restart: unless-stopped
+    # Keeps queued investigations when it restarts.
+    command: redis-server --appendonly yes
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  qdrant:
+    # The same version as qdrant-client in pyproject.toml.
+    image: qdrant/qdrant:v1.21.0
+    restart: unless-stopped
+    volumes: ["qdrant-data:/qdrant/storage"]
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set it in .env.docker}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:3001:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  postgres-data:
+  redis-data:
+  qdrant-data:
+  prometheus-data:
+  grafana-data:
