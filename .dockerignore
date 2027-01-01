@@ -1,0 +1,11 @@
+# Only these folders are needed for the API image. Secrets and local databases stay out.
+*
+!pyproject.toml
+!README.md
+!configs
+!scripts
+!apps/api-server/src
+!apps/api-server/migrations
+!apps/api-server/alembic.ini
+**/__pycache__
+**/*.egg-info

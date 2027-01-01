@@ -17,6 +17,11 @@ pytest apps/api-server/tests/integration
 They delete everything in that database, so its name must end in `_test`. In Qdrant they only
 touch a collection of their own.
 
+The dashboard has its own tests: `npm test` in `apps/web-dashboard`.
+
+`scripts/smoke_test.py` walks through a whole incident in a running system. GitHub Actions runs it
+against the complete Docker setup; see [deployment](deployment.md).
+
 ## Not covered by a real service yet
 
 Prometheus, Loki, Slack and LLM providers are replaced by fakes in all tests.

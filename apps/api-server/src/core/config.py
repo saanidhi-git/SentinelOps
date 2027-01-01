@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     github_owner: str = ""
     github_token: SecretStr = SecretStr("")
     slack_webhook_url: SecretStr = SecretStr("")
+    # Used for links in messages, for example https://ops.example.com
+    dashboard_url: str = Field(default="", pattern=r"^(https?://.+)?$")
     tool_timeout_seconds: float = Field(default=15, gt=0, le=120)
 
     # "inline" runs investigations inside the API process and needs nothing else.

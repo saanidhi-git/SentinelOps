@@ -21,24 +21,25 @@ logger = structlog.get_logger(__name__)
 
 async def request_approval(
     session: AsyncSession, investigation: Investigation, lifetime: timedelta
-) -> None:
+) -> Approval | None:
     """Does nothing if no suggested action needs approval. The caller commits."""
     steps = await InvestigationRepository(session).steps(investigation.id)
     if "remediation" not in steps:
-        return
+        return None
     options = RemediationPlan.model_validate(steps["remediation"]).needing_approval
     incidents = IncidentRepository(session)
     incident = await incidents.get(investigation.incident_id, for_update=True)
     # Someone may have resolved the incident in the meantime.
     if not options or incident.status is not IncidentStatus.INVESTIGATING:
-        return
-    await ApprovalRepository(session).create(
+        return None
+    approval = await ApprovalRepository(session).create(
         investigation_id=investigation.id,
         incident_id=incident.id,
         options=[option.model_dump(mode="json") for option in options],
         lifetime=lifetime,
     )
     await incidents.change_status(incident.id, IncidentStatus.AWAITING_APPROVAL)
+    return approval
 
 
 async def approve(

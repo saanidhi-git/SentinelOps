@@ -3,7 +3,8 @@
 SentinelOps never changes anything on its own. If an investigation suggests an action that a
 system could carry out, the incident moves to `awaiting_approval` until a person decides.
 
-1. `GET /approvals` lists what is waiting, with the reason and the risk of each option.
+1. `GET /approvals` lists what is waiting, with the reason and the risk of each option. If
+   `SLACK_WEBHOOK_URL` is set, a message also goes to Slack.
 2. `POST /approvals/{id}/approve` with `{"option": 0}` approves one option, or
    `POST /approvals/{id}/reject` turns all of them down.
 3. The incident goes back to `investigating`. Check the service, then resolve the incident

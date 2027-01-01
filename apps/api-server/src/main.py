@@ -8,6 +8,7 @@ from api.middleware.error_handler import register_error_handlers
 from api.routes import approvals, audit, auth, health, incidents, investigations, reviews
 from core.config import Settings, get_settings
 from core.logging import configure_logging
+from core.metrics import add_metrics
 from core.rate_limit import RateLimiter
 from db.models import Base
 from db.session import create_engine, create_session_factory
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.api_limiter = RateLimiter(settings.api_rate_limit)
     app.state.login_limiter = RateLimiter(settings.login_rate_limit)
     register_error_handlers(app)
+    add_metrics(app)
     app.include_router(health.router)
     # Health checks stay unlimited so monitoring never gets blocked.
     for module in (auth, incidents, investigations, approvals, reviews, audit):

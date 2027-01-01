@@ -95,3 +95,15 @@ async def test_failure_does_not_reopen_a_resolved_incident(sessions, queued):
     saved, incident_status, _ = await result(sessions, queued)
     assert saved.status is InvestigationStatus.FAILED
     assert incident_status is IncidentStatus.RESOLVED
+
+
+async def test_waiting_approval_is_announced_once(sessions, queued):
+    announced = []
+
+    async def notify(approval):
+        announced.append(approval.options[0]["action"]["kind"])
+
+    runner = InvestigationRunner(sessions, workflow_of(fake_agents()), 60, notify=notify)
+    await runner.run(queued.id)
+    await runner.run(queued.id)
+    assert announced == ["rollback_deployment"]
