@@ -95,7 +95,8 @@ jobs:
             echo "::add-mask::$value"
             echo "$name=$value" | tee -a .env.docker >> "$GITHUB_ENV"
           done
-      - run: docker compose up --build --detach
+      # GitHub sets this to its own address, which would replace the made-up incidents.
+      - run: env -u GITHUB_API_URL docker compose up --build --detach
       - run: printf '%s\n%s\n' "$SMOKE_PASSWORD" "$SMOKE_PASSWORD" | docker compose run --rm --no-deps -T api python scripts/create_admin.py admin
       - run: python scripts/smoke_test.py --monitoring
       - run: docker compose logs --tail 60
